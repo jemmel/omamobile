@@ -107,29 +107,6 @@ Item {
       property bool linked: false
       property var samples: []
 
-      // Only this drag owns the history. Compact it in place and reuse
-      // an expired point instead of allocating a new array on every move.
-      function recordMove(history, t, pos) {
-        var kept = 0, point = null
-        for (let i = 0; i < history.length; ++i) {
-          const sample = history[i]
-          if (t - sample.t <= HomeModel.SAMPLE_WINDOW_MS * 2) {
-            if (kept !== i) history[kept] = sample
-            ++kept
-          } else {
-            point = sample
-          }
-        }
-        if (point) {
-          point.t = t
-          point.pos = pos
-        } else {
-          point = { t: t, pos: pos }
-        }
-        history[kept] = point
-        if (history.length > kept + 1) history.length = kept + 1
-      }
-
       onActiveChanged: {
         if (active) {
           up = centroid.scenePosition.y < centroid.scenePressPosition.y
@@ -161,7 +138,7 @@ Item {
       onCentroidChanged: {
         if (!active || !up) return
         swipe.travel = Math.max(0, centroid.scenePressPosition.y - centroid.scenePosition.y)
-        recordMove(samples, swipe.clock(), centroid.scenePosition.y)
+        HomeModel.addSampleInPlace(samples, swipe.clock(), centroid.scenePosition.y)
         if (linked) {
           try { swipe.drawer.gestureMove(swipe.travel) } catch (e) { linked = false }
         }
